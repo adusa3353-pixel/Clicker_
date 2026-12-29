@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>Clicker</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;touch-action:manipulation}
+body{min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 10px;background:#121212;color:#fff;font-family:sans-serif;overflow:hidden;transition:background .25s;gap:4px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.top,.stats,#btn,.shop{position:relative;z-index:1}
+.top{width:100%;max-width:400px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:12px;color:#ffd54f;background:rgba(255,213,79,.15);padding:5px 10px;border-radius:20px}
+.tbtn{background:#1e1e1e;color:#ddd;border:1px solid #333;border-radius:20px;padding:6px 10px;font-size:13px}
+.stats{text-align:center}
+#score{font-size:46px;font-weight:bold;line-height:1.1;transition:transform .08s}
+#score.bump{transform:scale(1.12)}
+.sub{font-size:12px;color:#aaa}
+#btn{width:145px;height:145px;border-radius:50%;border:none;color:transparent;font-size:0;font-weight:bold;touch-action:manipulation;transition:transform .12s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;box-shadow:0 0 25px var(--btn-glow,rgba(0,200,83,.55)),0 0 60px var(--btn-glow,rgba(0,200,83,.25));animation:pulse 2s ease-in-out infinite;position:relative;overflow:hidden}
+#btn::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),rgba(255,255,255,0) 55%);opacity:.5;pointer-events:none;transition:opacity .15s}
+#btn.pressed{transform:scale(.88);box-shadow:0 0 45px var(--btn-glow,rgba(0,200,83,.95)),0 0 100px var(--btn-glow,rgba(0,200,83,.55))}
+#btn.pressed::after{opacity:1}
+#btn.release{animation:pop .25s ease-out}
+@keyframes pop{0%{transform:scale(.88)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 25px var(--btn-glow,rgba(0,200,83,.55)),0 0 60px var(--btn-glow,rgba(0,200,83,.25))}50%{box-shadow:0 0 35px var(--btn-glow,rgba(0,200,83,.75)),0 0 80px var(--btn-glow,rgba(0,200,83,.35))}}
+.shop{width:100%;max-width:400px;background:rgba(30,30,30,.92);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.upg{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:none;border-radius:10px;background:#2c2c2c;color:#fff;font-size:13px;text-align:left;box-shadow:0 0 18px var(--upg-glow,rgba(255,255,255,.25)),0 0 40px var(--upg-glow,rgba(255,255,255,.12));transition:box-shadow .2s}
+.upg:active:not(:disabled){box-shadow:0 0 26px var(--upg-glow,rgba(255,255,255,.45)),0 0 55px var(--upg-glow,rgba(255,255,255,.2))}
+.upg:disabled{opacity:.45;box-shadow:0 0 12px var(--upg-glow,rgba(255,255,255,.12))}
+.reb{background:#38261a;border:1px solid rgba(255,179,0,.4)}
+.reb .cost{color:#ffd54f}
+.desc{display:block;font-size:11px;color:#aaa}
+.cost{font-weight:bold;color:#00e676;font-size:13px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;justify-content:center;align-items:center;z-index:10;padding:16px}
+#modal.open{display:flex}
+.card{width:100%;max-width:350px;max-height:92dvh;overflow-y:auto;background:#1e1e1e;border:1px solid #333;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.swatches{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
+.sw.act{border-color:#fff;transform:scale(1.1)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.opt{padding:8px;border-radius:9px;border:1px solid #333;background:#2a2a2a;color:#ddd;font-size:12px}
+.opt.act{border-color:#00e676;color:#fff;font-weight:bold}
+.close-btn{padding:10px;border:none;border-radius:10px;background:#00c853;color:#fff;font-weight:bold;margin-top:4px;box-shadow:0 0 18px rgba(0,200,83,.45)}
+.range-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.range-row input[type=range]{flex:1;accent-color:#00c853}
+.range-row span{font-size:11px;color:#aaa;min-width:34px;text-align:right}
+@media (max-height:700px){
+  #score{font-size:38px}
+  #btn{width:120px;height:120px}
+  .upg{padding:6px 9px;font-size:12px}
+  .desc{font-size:10px}
+  .shop{padding:6px;gap:4px}
+  body{padding:4px 8px}
+}
+@media (max-height:600px){
+  #score{font-size:32px}
+  #btn{width:100px;height:100px}
+  .upg{padding:5px 8px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="top">
+<div class="badge">⭐ <span id="t-rb">Перерождений</span>: <span id="rl">0</span></div>
+<div>
+<button id="oc" class="tbtn">🎨</button>
+<button id="snd" class="tbtn">🔊 ВКЛ</button>
+</div>
+</div>
+<div class="stats">
+<div id="score">0</div>
+<div class="sub"><span id="t-cl">Клик</span>: <span id="pv">1</span> | <span id="t-sc">В сек</span>: <span id="av">0</span></div>
+</div>
+<button id="btn" aria-label="click"></button>
+<div class="shop">
+<button id="bp" class="upg" disabled>
+<div><b id="t-p1">Сила клика (+1)</b><span class="desc"><span class="tl">Ур</span>: <span id="pl">0</span></span></div>
+<span class="cost" id="pc">10</span>
+</button>
+<button id="ba" class="upg" disabled>
+<div><b id="t-p2">Автокликер (+1/с)</b><span class="desc"><span class="tl">Ур</span>: <span id="al">0</span></span></div>
+<span class="cost" id="ac">25</span>
+</button>
+<button id="br" class="upg reb" disabled>
+<div><b id="t-p3">Перерождение (+2)</b><span class="desc" id="t-rd">Сброс очков и магазина</span></div>
+<span class="cost" id="rc">1000</span>
+</button>
+</div>
+<div id="modal">
+<div class="card">
+<div><span id="t-lg">Язык</span><div id="lopt" class="grid2"></div></div>
+<div><span id="t-bc">Цвет кнопки</span><div id="bsw" class="swatches"></div></div>
+<div><span id="t-bg">Цвет фона</span><div id="gsw" class="swatches"></div></div>
+<div><span id="t-gb">Свечение кнопки</span><div id="gbsw" class="swatches"></div></div>
+<div><span id="t-gu">Свечение магазина</span><div id="gusw" class="swatches"></div></div>
+<div><span id="t-gbp">Сила свечения кнопки</span><div class="range-row"><input type="range" id="gbp" min="0" max="100" value="55"><span id="gbpv">55%</span></div></div>
+<div><span id="t-gup">Сила свечения магазина</span><div class="range-row"><input type="range" id="gup" min="0" max="100" value="25"><span id="gupv">25%</span></div></div>
+<div><span id="t-st">Звук тапа</span><div id="sopt" class="grid2"></div></div>
+<div><span id="t-vb">Вибрация</span><div id="vopt" class="grid2"></div></div>
+<button id="cc" class="close-btn">Готово</button>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('snow'),ctx2d=canvas.getContext('2d');
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+window.addEventListener('resize',resize);resize();
+const flakes=Array.from({length:40},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*2+1,v:Math.random()+.4,d:Math.random()*6}));
+function drawSnow(){ctx2d.clearRect(0,0,canvas.width,canvas.height);ctx2d.fillStyle='rgba(255,255,255,.5)';for(const f of flakes){f.y+=f.v;f.d+=.02;f.x+=Math.sin(f.d)*.4;if(f.y>canvas.height){f.y=-5;f.x=Math.random()*canvas.width}ctx2d.beginPath();ctx2d.arc(f.x,f.y,f.r,0,Math.PI*2);ctx2d.fill()}requestAnimationFrame(drawSnow)}
+drawSnow();
+const BTNS=[['#00c853','#009624'],['#2979ff','#1565c0'],['#aa00ff','#6a1b9a'],['#ff3d00','#c62828'],['#ffb300','#ef6c00']];
+const BGS=['#121212','#0d1b2a','#1b1128','#0e2018','#211512'];
+const GLOWS=[['#00c853','0,200,83'],['#2979ff','41,121,255'],['#aa00ff','170,0,255'],['#ff3d00','255,61,0'],['#ffb300','255,179,0'],['#ffffff','255,255,255']];
+const LANG={ru:{rb:'Перерождений',on:'🔊 ВКЛ',off:'🔇 ВЫКЛ',cl:'Клик',sc:'В сек',p1:'Сила клика (+1)',p2:'Автокликер (+1/с)',p3:'Перерождение (+2)',rd:'Сброс очков и магазина',lv:'Ур',lg:'Язык',bc:'Цвет кнопки',bg:'Цвет фона',st:'Звук тапа',ok:'Готово',sn:['Механика','Тихий тайп','Классика','Ретро'],vb:'Вибрация',von:'ВКЛ',voff:'ВЫКЛ',gb:'Свечение кнопки',gu:'Свечение магазина',gbp:'Сила свечения кнопки',gup:'Сила свечения магазина'},en:{rb:'Rebirths',on:'🔊 ON',off:'🔇 OFF',cl:'Click',sc:'Per sec',p1:'Click Power (+1)',p2:'Auto Clicker (+1/s)',p3:'Rebirth (+2)',rd:'Resets score & shop',lv:'Lvl',lg:'Language',bc:'Button Color',bg:'Background',st:'Tap Sound',ok:'Done',sn:['Mechanical','Soft Type','Classic','Retro'],vb:'Vibration',von:'ON',voff:'OFF',gb:'Button Glow',gu:'Shop Glow',gbp:'Button Glow Power',gup:'Shop Glow Power'}};
+let s={score:0,auto:0,pLvl:0,pCost:10,aLvl:0,aCost:25,rLvl:0,rCost:1000,btnC:0,bgC:0,sndT:0,lang:'ru',soundOn:true,vibOn:true,glowBtn:0,glowUpg:5,glowBtnPower:55,glowUpgPower:25};
+try{const saved=JSON.parse(localStorage.getItem('clk_v3'));if(saved)Object.assign(s,saved)}catch(e){}
+function save(){try{localStorage.setItem('clk_v3',JSON.stringify(s))}catch(e){}}
+function getPower(){return 1+s.pLvl+s.rLvl*2}
+function vibrate(){if(!s.vibOn)return;try{if(navigator.vibrate){navigator.vibrate(20)}}catch(e){}}
+let actx=null,musicTimer=null,chordIdx=0;
+const chords=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,329.6]];
+function unlockAudio(){try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx=new AC()}if(actx.state==='suspended')actx.resume();if(!musicTimer&&s.soundOn){playPad();musicTimer=setInterval(playPad,4000)}}catch(e){}}
+function playPad(){if(!s.soundOn||!actx||actx.state!=='running')return;try{const t=actx.currentTime;chords[chordIdx++%4].forEach(freq=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.045,t+1.2);g.gain.exponentialRampToValueAtTime(.0001,t+3.9);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+4)})}catch(e){}}
+function playTap(){if(!s.soundOn)return;try{unlockAudio();if(!actx)return;if(actx.state==='suspended')actx.resume();const t=actx.currentTime;const v=1.0+Math.random()*.25,tone=.96+Math.random()*.08,pitch=.94+Math.random()*.12;let variant=0;const st=Number(s.sndT);if(st===0)variant=0;else if(st===1)variant=2;else if(st===2)variant=0;else variant=1;const nz=(t0,dur,freq,q,vol,type)=>{const len=Math.max(1,Math.floor(actx.sampleRate*dur));const buf=actx.createBuffer(1,len,actx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const src=actx.createBufferSource(),flt=actx.createBiquadFilter(),g=actx.createGain();src.buffer=buf;flt.type=type||'bandpass';flt.frequency.value=freq*tone*pitch;if(q)flt.Q.value=q;const attack=Math.min(.0005,dur*.25);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol*v,t0+attack);g.gain.exponentialRampToValueAtTime(.0003,t0+dur);src.connect(flt);flt.connect(g);g.connect(actx.destination);src.start(t0)};const osc=(t0,type,f0,f1,dur,vol)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f0*tone*pitch,t0);if(f1)o.frequency.exponentialRampToValueAtTime(f1*tone*pitch,t0+dur);const attack=Math.min(.001,dur*.2);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol*v,t0+attack);g.gain.exponentialRampToValueAtTime(.0003,t0+dur);o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+dur+.01)};if(variant===0){nz(t,.003,3800,1.4,.1,'bandpass');nz(t+.0005,.022,340,2,.42,'bandpass');osc(t+.001,'sine',230,160,.032,.12);nz(t+.004,.01,1500,2.2,.05,'bandpass')}else if(variant===1){nz(t,.004,3200,2.5,.18,'bandpass');nz(t+.001,.006,4800,1.8,.06,'bandpass');nz(t+.003,.018,460,1.9,.22,'bandpass');osc(t+.003,'sine',280,200,.028,.08)}else{nz(t,.002,4600,1,.04,'bandpass');nz(t,.028,260,2.3,.46,'bandpass');osc(t,'sine',200,140,.042,.16);nz(t+.005,.012,1100,1.8,.045,'bandpass')}}catch(err){console.warn('tap sound error:',err)}}
+function playBuy(rebirth){if(!s.soundOn)return;try{unlockAudio();if(!actx)return;if(actx.state==='suspended')actx.resume();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(rebirth?440:523,t);o.frequency.setValueAtTime(659,t+.08);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.26)}catch(e){}}
+function rgba(rgb,a){return 'rgba('+rgb+','+a+')'}
+function applyTheme(){const L=LANG[s.lang]||LANG.ru;const b=BTNS[s.btnC]||BTNS[0];const gb=GLOWS[s.glowBtn]||GLOWS[0];const gu=GLOWS[s.glowUpg]||GLOWS[5];const bp=Math.max(0,Math.min(100,Number(s.glowBtnPower)))/100;const up=Math.max(0,Math.min(100,Number(s.glowUpgPower)))/100;$('btn').style.background='linear-gradient(145deg,'+b[0]+','+b[1]+')';document.documentElement.style.setProperty('--btn-glow',rgba(gb[1],bp));document.documentElement.style.setProperty('--upg-glow',rgba(gu[1],up));document.body.style.background=BGS[s.bgC]||BGS[0];$('t-rb').textContent=L.rb;$('snd').textContent=s.soundOn?L.on:L.off;$('t-cl').textContent=L.cl;$('t-sc').textContent=L.sc;$('t-p1').textContent=L.p1;$('t-p2').textContent=L.p2;$('t-p3').textContent=L.p3;$('t-rd').textContent=L.rd;$('t-lg').textContent=L.lg;$('t-bc').textContent=L.bc;$('t-bg').textContent=L.bg;$('t-gb').textContent=L.gb;$('t-gu').textContent=L.gu;$('t-gbp').textContent=L.gbp;$('t-gup').textContent=L.gup;$('t-st').textContent=L.st;$('t-vb').textContent=L.vb;$('cc').textContent=L.ok;document.querySelectorAll('.tl').forEach(el=>{el.textContent=L.lv});$('lopt').innerHTML=[['ru','Русский'],['en','English']].map(v=>`<button class="opt ${s.lang===v[0]?'act':''}" onclick="setOpt('lang','${v[0]}',true)">${v[1]}</button>`).join('');$('bsw').innerHTML=BTNS.map((v,i)=>`<button class="sw ${s.btnC===i?'act':''}" style="background:${v[0]}" onclick="setOpt('btnC',${i},false)"></button>`).join('');$('gsw').innerHTML=BGS.map((v,i)=>`<button class="sw ${s.bgC===i?'act':''}" style="background:${v}" onclick="setOpt('bgC',${i},false)"></button>`).join('');$('gbsw').innerHTML=GLOWS.map((v,i)=>`<button class="sw ${s.glowBtn===i?'act':''}" style="background:${v[0]}" onclick="setOpt('glowBtn',${i},false)"></button>`).join('');$('gusw').innerHTML=GLOWS.map((v,i)=>`<button class="sw ${s.glowUpg===i?'act':''}" style="background:${v[0]}" onclick="setOpt('glowUpg',${i},false)"></button>`).join('');$('sopt').innerHTML=L.sn.map((v,i)=>`<button class="opt ${s.sndT===i?'act':''}" onclick="setOpt('sndT',${i},true)">${v}</button>`).join('');$('vopt').innerHTML=[[true,L.von],[false,L.voff]].map(v=>`<button class="opt ${s.vibOn===v[0]?'act':''}" onclick="setOpt('vibOn',${v[0]},true)">${v[1]}</button>`).join('');$('gbp').value=s.glowBtnPower;$('gbpv').textContent=s.glowBtnPower+'%';$('gup').value=s.glowUpgPower;$('gupv').textContent=s.glowUpgPower+'%'}
+window.setOpt=function(key,val,preview){s[key]=val;applyTheme();save();if(preview){if(key==='vibOn'){if(val)vibrate()}else playTap()}};
+$('gbp').oninput=()=>{s.glowBtnPower=Number($('gbp').value);$('gbpv').textContent=s.glowBtnPower+'%';applyTheme();save()};
+$('gup').oninput=()=>{s.glowUpgPower=Number($('gup').value);$('gupv').textContent=s.glowUpgPower+'%';applyTheme();save()};
+$('oc').onclick=()=>$('modal').classList.add('open');
+$('cc').onclick=()=>$('modal').classList.remove('open');
+document.addEventListener('touchstart',unlockAudio,{once:true,passive:true});
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+document.addEventListener('click',unlockAudio,{once:true});
+$('snd').onclick=()=>{s.soundOn=!s.soundOn;if(s.soundOn){unlockAudio();if(!musicTimer){playPad();musicTimer=setInterval(playPad,4000)}playTap()}else{if(musicTimer){clearInterval(musicTimer);musicTimer=null}}applyTheme();save()};
+let scoreEl=$('score'),bumpTimer=null;
+function bumpScore(){scoreEl.classList.add('bump');if(bumpTimer)clearTimeout(bumpTimer);bumpTimer=setTimeout(()=>scoreEl.classList.remove('bump'),90)}
+function updateUI(){$('score').textContent=s.score;$('pv').textContent=getPower();$('av').textContent=s.auto;$('pl').textContent=s.pLvl;$('pc').textContent=s.pCost;$('al').textContent=s.aLvl;$('ac').textContent=s.aCost;$('rl').textContent=s.rLvl;$('rc').textContent=s.rCost;$('bp').disabled=s.score<s.pCost;$('ba').disabled=s.score<s.aCost;$('br').disabled=s.score<s.rCost;save()}
+const btnEl=$('btn');
+let lastTap=0,releaseTimer=null;
+function doTap(ev){if(ev){ev.preventDefault();ev.stopPropagation()}const now=performance.now();if(now-lastTap<12)return;lastTap=now;vibrate();playTap();s.score+=getPower();bumpScore();updateUI();btnEl.classList.remove('release');btnEl.classList.add('pressed');if(releaseTimer)clearTimeout(releaseTimer);releaseTimer=setTimeout(()=>{btnEl.classList.remove('pressed');btnEl.classList.add('release');setTimeout(()=>btnEl.classList.remove('release'),260)},70)}
+btnEl.addEventListener('pointerdown',doTap,{passive:false});
+btnEl.addEventListener('touchstart',doTap,{passive:false});
+btnEl.addEventListener('mousedown',doTap);
+btnEl.addEventListener('contextmenu',e=>e.preventDefault());
+$('bp').onclick=()=>{if(s.score>=s.pCost){playBuy(false);s.score-=s.pCost;s.pLvl++;s.pCost=Math.round(s.pCost*1.5);updateUI()}};
+$('ba').onclick=()=>{if(s.score>=s.aCost){playBuy(false);s.score-=s.aCost;s.auto++;s.aLvl++;s.aCost=Math.round(s.aCost*1.5);updateUI()}};
+$('br').onclick=()=>{if(s.score>=s.rCost){playBuy(true);s.rLvl++;s.rCost=Math.round(s.rCost*2.5);s.score=0;s.auto=0;s.pLvl=0;s.pCost=10;s.aLvl=0;s.aCost=25;updateUI()}};
+setInterval(()=>{if(s.auto>0){s.score+=s.auto;updateUI()}},1000);
+applyTheme();updateUI();
+</script>
+</body>
+</html>
